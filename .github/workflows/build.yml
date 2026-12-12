@@ -7,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -17,19 +18,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: reactivecircus/android-emulator-runner@v2
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
         with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          script: echo "Android SDK setup"
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
-      - name: Build with Gradle
-        run: ./gradlew assembleDebug
+      - name: Build APK with Gradle
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

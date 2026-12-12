@@ -18,15 +18,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+      - name: Generate Gradle Wrapper (if missing)
+        run: |
+          if [ ! -f "./gradlew" ]; then
+            echo "Wrapper missing — generating with gradle wrapper --gradle-version 8.2"
+            gradle wrapper --gradle-version 8.2
+          else
+            echo "Wrapper present"
+          fi
 
       - name: Build APK with Gradle
         run: ./gradlew assembleDebug --no-daemon

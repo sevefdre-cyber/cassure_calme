@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
-import com.binance.spot.testnet.trader.MainActivity
+import com.binance.spot.testnet.trader.ui.MainActivity
 import com.binance.spot.testnet.trader.TraderApplication
 import com.binance.spot.testnet.trader.data.repository.ScanRepository
 import com.binance.spot.testnet.trader.domain.model.UserSettings

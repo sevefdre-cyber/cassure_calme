@@ -18,17 +18,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Gradle Wrapper (if missing)
+      - name: Generate real Gradle Wrapper (overwrite any placeholder)
         run: |
-          if [ ! -f "./gradlew" ]; then
-            echo "Wrapper missing — generating with gradle wrapper --gradle-version 8.2"
-            gradle wrapper --gradle-version 8.2
-          else
-            echo "Wrapper present"
-          fi
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
+          # Force clean wrapper generation
+          rm -f gradlew gradlew.bat gradle-wrapper.jar
+          rm -rf gradle/wrapper/
+          echo "Generating Gradle Wrapper..."
+          gradle wrapper --gradle-version 8.2
+          chmod +x ./gradlew
+          echo "Wrapper generated:"
+          ls -la gradlew gradle/wrapper/gradle-wrapper.jar
 
       - name: Build APK with Gradle
         run: ./gradlew assembleDebug --no-daemon

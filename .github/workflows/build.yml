@@ -27,6 +27,9 @@ jobs:
             echo "Wrapper present"
           fi
 
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
       - name: Build APK with Gradle
         run: ./gradlew assembleDebug --no-daemon
 

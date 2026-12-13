@@ -6,41 +6,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.binance.spot.testnet.trader.TraderApplication
-import com.binance.spot.testnet.trader.data.repository.ScanRepository
 import com.binance.spot.testnet.trader.data.repository.TradingRepository
 import com.binance.spot.testnet.trader.domain.model.JournalEntry
 import com.binance.spot.testnet.trader.domain.model.OpenPosition
@@ -84,25 +64,28 @@ class MainActivity : ComponentActivity() {
                 )
             },
             content = { padding ->
-                TabRow(
-                    selectedTabIndex = tabs.indexOf(selectedTab),
-                    containerColor = Color(0xFF0B0E11)
-                ) {
-                    tabs.forEachIndexed { index, tab ->
-                        Tab(
-                            selected = (selectedTab == tab),
-                            onClick = { selectedTab = tab },
-                            text = { Text(tab) }
-                        )
+                Column(modifier = Modifier.padding(padding)) {
+                    TabRow(
+                        selectedTabIndex = tabs.indexOf(selectedTab),
+                        containerColor = Color(0xFF0B0E11),
+                        contentColor = Color.White
+                    ) {
+                        tabs.forEachIndexed { index, tab ->
+                            Tab(
+                                selected = (selectedTab == tab),
+                                onClick = { selectedTab = tab },
+                                text = { Text(tab) }
+                            )
+                        }
                     }
-                }
 
-                Box(modifier = Modifier.padding(padding)) {
-                    when (selectedTab) {
-                        "Scan" -> ScanScreen(tradingRepo)
-                        "Trade" -> TradeScreen(tradingRepo)
-                        "Journal" -> JournalScreen(tradingRepo)
-                        "Settings" -> SettingsScreen(tradingRepo)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        when (selectedTab) {
+                            "Scan" -> ScanScreen(tradingRepo)
+                            "Trade" -> TradeScreen(tradingRepo)
+                            "Journal" -> JournalScreen(tradingRepo)
+                            "Settings" -> SettingsScreen(tradingRepo)
+                        }
                     }
                 }
             }
@@ -111,30 +94,52 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun ScanScreen(tradingRepo: TradingRepository) {
-        val results = tradingRepo.getResults()
-        val symbols = results.keys.filter { results[it] != null }.toList()
+        var results by remember { mutableStateOf<Map<String, TokenScanResult>>(emptyMap()) }
 
-        LazyColumn {
-            items(symbols) { symbol ->
-                val result = results[symbol]!!
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp)
-                        .height(60.dp)
-                ) {
-                    val color = tradingRepo.stateColor(result.state)
+        LaunchedEffect(Unit) {
+            tradingRepo.startScan(this) {
+                results = tradingRepo.getResults()
+            }
+        }
+
+        if (results.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Color(0xFF6200EE))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Scan en cours sur Binance Testnet…",
+                        style = TextStyle(color = Color.Gray)
+                    )
+                }
+            }
+        } else {
+            LazyColumn {
+                val symbols = results.keys.toList()
+                items(symbols) { symbol ->
+                    val result = results[symbol]!!
                     Box(
                         modifier = Modifier
-                            .background(color)
-                            .padding(16.dp)
-                            .height(48.dp)
-                            .clickable { /* Optional: open detailed view */ }
+                            .fillMaxWidth()
+                            .padding(8.dp)
+                            .height(60.dp)
                     ) {
-                        Text(
-                            text = "${symbol} - ${result.state.name} - ${"%.2f".format(result.gapPercent)}% gap",
-                            color = Color.White
-                        )
+                        val color = tradingRepo.stateColor(result.state)
+                        Box(
+                            modifier = Modifier
+                                .background(color)
+                                .padding(16.dp)
+                                .fillMaxSize()
+                                .clickable { /* Optional: open detailed view */ }
+                        ) {
+                            Text(
+                                text = "${symbol} - ${result.state.name} - ${"%.2f".format(result.gapPercent)}% gap",
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -145,32 +150,18 @@ class MainActivity : ComponentActivity() {
     fun TradeScreen(tradingRepo: TradingRepository) {
         val positions = tradingRepo.positionsList()
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text("Trade") },
-                    actions = {
-                        IconButton(onClick = { }) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Add Position"
-                            )
-                        }
-                    }
-                )
-            },
-            content = { padding ->
-                Column(modifier = Modifier.padding(padding)) {
-                    positions.forEach { position ->
-                        PositionItem(position)
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { /* Open new trade dialog */ }) {
-                        Text("Open New Trade")
-                    }
-                }
+        Column(modifier = Modifier.padding(16.dp)) {
+            positions.forEach { position ->
+                PositionItem(position)
             }
-        )
+            if (positions.isEmpty()) {
+                Text("Aucune position ouverte", color = Color.Gray)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = { }) {
+                Text("Open New Trade")
+            }
+        }
     }
 
     @Composable
@@ -185,11 +176,11 @@ class MainActivity : ComponentActivity() {
             Column {
                 Text(
                     text = position.symbol,
-                    style = TextStyle(fontWeight = FontWeight.Bold)
+                    style = TextStyle(fontWeight = FontWeight.Bold, color = Color.White)
                 )
-                Text(text = "Entry: ${"%.4f".format(position.entryPrice)}")
-                Text(text = "Qty: ${"%.4f".format(position.quantity)}")
-                Text(text = "Opened: ${position.entryTime}")
+                Text(text = "Entry: ${"%.4f".format(position.entryPrice)}", color = Color.LightGray)
+                Text(text = "Qty: ${"%.4f".format(position.quantity)}", color = Color.LightGray)
+                Text(text = "Opened: ${position.entryTime}", color = Color.Gray)
             }
         }
     }
@@ -197,9 +188,15 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun JournalScreen(tradingRepo: TradingRepository) {
         val journal = tradingRepo.journalList()
-        LazyColumn {
-            items(journal) { entry ->
-                JournalItem(entry)
+        if (journal.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Le journal est vide", color = Color.Gray)
+            }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                items(journal) { entry ->
+                    JournalItem(entry)
+                }
             }
         }
     }
@@ -216,11 +213,11 @@ class MainActivity : ComponentActivity() {
             Column {
                 Text(
                     text = "${entry.symbol} - ${entry.action}",
-                    style = TextStyle(fontWeight = FontWeight.Bold)
+                    style = TextStyle(fontWeight = FontWeight.Bold, color = Color.White)
                 )
-                Text(text = "Price: ${"%.4f".format(entry.price)}")
-                Text(text = "PnL: ${"%.2f".format(entry.pnlPercent)}%")
-                Text(text = entry.message)
+                Text(text = "Price: ${"%.4f".format(entry.price)}", color = Color.LightGray)
+                Text(text = "PnL: ${"%.2f".format(entry.pnlPercent)}%", color = if (entry.pnlPercent >= 0) Color.Green else Color.Red)
+                Text(text = entry.message, color = Color.Gray)
             }
         }
     }
@@ -228,60 +225,48 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun SettingsScreen(tradingRepo: TradingRepository) {
         val settings = tradingRepo.settings()
-        var newCalmGap by remember { mutableStateOf(settings.calmGapThresholdPercent) }
-        var newBreakoutGap by remember { mutableStateOf(settings.breakoutGapThresholdPercent) }
-        var newExitGap by remember { mutableStateOf(settings.exitGapThresholdPercent) }
+        var newCalmGap by remember { mutableStateOf(settings.calmGapThresholdPercent.toString()) }
+        var newBreakoutGap by remember { mutableStateOf(settings.breakoutGapThresholdPercent.toString()) }
+        var newExitGap by remember { mutableStateOf(settings.exitGapThresholdPercent.toString()) }
 
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
             Text("Scan Settings", style = MaterialTheme.typography.headlineMedium)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             TextField(
-                value = newCalmGap.toString(),
-                onValueChange = { newCalmGap = it.toDoubleOrNull() ?: newCalmGap },
+                value = newCalmGap,
+                onValueChange = { newCalmGap = it },
                 label = { Text("Calm Gap Threshold (%)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
 
             TextField(
-                value = newBreakoutGap.toString(),
-                onValueChange = { newBreakoutGap = it.toDoubleOrNull() ?: newBreakoutGap },
+                value = newBreakoutGap,
+                onValueChange = { newBreakoutGap = it },
                 label = { Text("Breakout Gap Threshold (%)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
 
             TextField(
-                value = newExitGap.toString(),
-                onValueChange = { newExitGap = it.toDoubleOrNull() ?: newExitGap },
+                value = newExitGap,
+                onValueChange = { newExitGap = it },
                 label = { Text("Exit Gap Threshold (%)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Button(onClick = {
-                val newSettings = settings.copy(
-                    calmGapThresholdPercent = newCalmGap,
-                    breakoutGapThresholdPercent = newBreakoutGap,
-                    exitGapThresholdPercent = newExitGap
+                val updated = settings.copy(
+                    calmGapThresholdPercent = newCalmGap.toDoubleOrNull() ?: settings.calmGapThresholdPercent,
+                    breakoutGapThresholdPercent = newBreakoutGap.toDoubleOrNull() ?: settings.breakoutGapThresholdPercent,
+                    exitGapThresholdPercent = newExitGap.toDoubleOrNull() ?: settings.exitGapThresholdPercent
                 )
-                tradingRepo.saveSettings(newSettings)
-            }) {
-                Text("Save Settings")
+                tradingRepo.saveSettings(updated)
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("Sauvegarder les réglages")
             }
         }
     }
 }
-
-/** Mappe un ScanState vers une couleur Compose. */
-fun stateColor(state: ScanState): Color = when (state) {
-    ScanState.CALM_PHASE -> Color(0xFF4CAF50)   // vert calme
-    ScanState.BREAKOUT_START -> Color(0xFFFF5722) // orange cassure
-    ScanState.POSITION_OPEN -> Color(0xFF2196F3)  // bleu position
-    ScanState.EXIT_SIGNAL -> Color(0xFFFF5722)
-    ScanState.NORMAL -> Color(0xFF757575)      // gris neutre
-}
-
-/** Convertit un Int ARGB en Color. */
-fun Int.toColor(): Color = Color(this)

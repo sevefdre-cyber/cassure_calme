@@ -1,6 +1,7 @@
 package com.binance.spot.testnet.trader.data.repository
 
 import android.content.Context
+import androidx.compose.ui.graphics.Color
 import com.binance.spot.testnet.trader.data.local.SettingsStore
 import com.binance.spot.testnet.trader.domain.model.JournalEntry
 import com.binance.spot.testnet.trader.domain.model.OpenPosition
@@ -9,9 +10,7 @@ import com.binance.spot.testnet.trader.domain.model.TokenScanResult
 import com.binance.spot.testnet.trader.domain.model.UserSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Référentiel unique : orchestre ScanRepository, réglages et positions ouvertes. */
 class TradingRepository(context: Context) {
@@ -34,7 +33,7 @@ class TradingRepository(context: Context) {
     fun startScan(scope: CoroutineScope, onResult: (TokenScanResult) -> Unit) {
         scope.launch {
             scan.startScan(scope) { r ->
-                withContext(Dispatchers.Main) { onResult(r) }
+                onResult(r)
             }
         }
     }
@@ -62,11 +61,11 @@ class TradingRepository(context: Context) {
     fun positionsList() = positions.toList()
     fun journalList() = journal.toList().reversed()
 
-    fun stateColor(state: ScanState): Int = when (state) {
-        ScanState.CALM_PHASE -> 0xFF4CAF50   // vert calme
-        ScanState.BREAKOUT_START -> 0xFFFF5722 // orange cassure
-        ScanState.POSITION_OPEN -> 0xFF2196F3  // bleu position
-        ScanState.EXIT_SIGNAL -> 0xFFFF5722
-        ScanState.NORMAL -> 0xFF757575      // gris neutre
+    fun stateColor(state: ScanState): Color = when (state) {
+        ScanState.CALM_PHASE -> Color(0xFF4CAF50)   // vert calme
+        ScanState.BREAKOUT_START -> Color(0xFFFF5722) // orange cassure
+        ScanState.POSITION_OPEN -> Color(0xFF2196F3)  // bleu position
+        ScanState.EXIT_SIGNAL -> Color(0xFFFF5722)
+        ScanState.NORMAL -> Color(0xFF757575)      // gris neutre
     }
 }

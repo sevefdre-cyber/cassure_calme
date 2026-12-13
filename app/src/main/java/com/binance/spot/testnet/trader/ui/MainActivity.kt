@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.FontWeight
 import androidx.compose.ui.text.style.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.Icons
 import com.binance.spot.testnet.trader.data.repository.TradingRepository
 import com.binance.spot.testnet.trader.domain.model.JournalEntry
 import com.binance.spot.testnet.trader.domain.model.OpenPosition
@@ -41,6 +44,7 @@ import com.binance.spot.testnet.trader.domain.model.ScanState
 import com.binance.spot.testnet.trader.domain.model.TokenScanResult
 import com.binance.spot.testnet.trader.service.TradingForegroundService
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private lateinit var tradingRepo: TradingRepository
 
@@ -68,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     actions = {
                         IconButton(onClick = { }) {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Default.Settings,
+                                imageVector = Icons.Default.Settings,
                                 contentDescription = "Settings"
                             )
                         }
@@ -104,19 +108,18 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun ScanScreen(tradingRepo: TradingRepository) {
         val results = tradingRepo.getResults()
-        val symbols = results.keys.toList()
+        val symbols = results.keys.filter { results[it] != null }.toList()
 
         LazyColumn {
             items(symbols) { symbol ->
-                val result = results[symbol] ?: continue
+                val result = results[symbol]!!
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(8.dp)
-                        .height(60.dp),
-                    contentAlignment = Alignment.CenterHorizontally
+                        .height(60.dp)
                 ) {
-                    val color = stateColor(result.state)
+                    val color = tradingRepo.stateColor(result.state)
                     Box(
                         modifier = Modifier
                             .background(color)
@@ -145,7 +148,7 @@ class MainActivity : ComponentActivity() {
                     actions = {
                         IconButton(onClick = { }) {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Default.Add,
+                                imageVector = Icons.Default.Add,
                                 contentDescription = "Add Position"
                             )
                         }

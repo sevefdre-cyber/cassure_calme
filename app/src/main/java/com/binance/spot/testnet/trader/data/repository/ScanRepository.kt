@@ -9,11 +9,10 @@ import com.binance.spot.testnet.trader.domain.model.UserSettings
 import com.binance.spot.testnet.trader.domain.strategy.CalmBreakoutStrategy
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.WebSocket
@@ -84,7 +83,7 @@ class ScanRepository(
                     val candles = getInitialCandles(symbol)
                     val eval = strategy.evaluate(symbol, candles)
                     liveResults[symbol] = eval
-                    withContext(Dispatchers.Main) { onResult(eval) }
+                    onResult(eval)
                 } catch (e: Exception) {
                     // Ignorer les symboles indisponibles
                 }
@@ -93,7 +92,7 @@ class ScanRepository(
             for (symbol in symbols.take(30)) { // limiter à 30 WS simultanés
                 openWs(symbol) { result ->
                     liveResults[symbol] = result
-                    withContext(Dispatchers.Main) { onResult(result) }
+                    onResult(result)
                 }
             }
         }
@@ -113,7 +112,7 @@ class ScanRepository(
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
-                    val obj = com.google.gson.JsonParser.parseString(text).asJsonObject
+                    val obj = JsonParser.parseString(text).asJsonObject
                     if (obj.has("e") && obj["e"].asString == "24hrTicker") {
                         val close = obj["c"].asDouble
                         // On reconstruit une Candle synthétique pour mise à jour EMA (approximation close-only)

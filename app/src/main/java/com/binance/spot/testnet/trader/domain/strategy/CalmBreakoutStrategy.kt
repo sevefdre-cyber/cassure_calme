@@ -29,7 +29,18 @@ class CalmBreakoutStrategy(private val settings: UserSettings) {
         while (history.size > 100) history.removeAt(0)
 
         val latest = history.lastOrNull()
-            ?: return TokenScanResult(symbol, "", "", 0, 0, 0, 0, 0, 0, ScanState.NORMAL)
+            ?: return TokenScanResult(
+                symbol = symbol,
+                baseAsset = "",
+                quoteAsset = "",
+                currentPrice = 0.0,
+                priceChangePercent24h = 0.0,
+                volume24h = 0.0,
+                ema7 = 0.0,
+                ema25 = 0.0,
+                gapPercent = 0.0,
+                state = ScanState.NORMAL
+            )
 
         val result = EmaCalculator.emaResult(history)
         val consecutiveCalm = EmaCalculator.consecutiveCalmCandles(history, settings.calmGapThresholdPercent)

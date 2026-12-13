@@ -112,7 +112,7 @@ class ScanRepository(
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
-                    val obj = JsonParser.parseString(text).asJsonObject
+                    val obj = JsonParser().parse(text).asJsonObject
                     if (obj.has("e") && obj["e"].asString == "24hrTicker") {
                         val close = obj["c"].asDouble
                         // On reconstruit une Candle synthétique pour mise à jour EMA (approximation close-only)

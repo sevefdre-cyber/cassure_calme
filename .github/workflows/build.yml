@@ -24,7 +24,7 @@ jobs:
           rm -f gradlew gradlew.bat gradle-wrapper.jar
           rm -rf gradle/wrapper/
           echo "Generating Gradle Wrapper..."
-          gradle wrapper --gradle-version 8.2
+          gradle wrapper --gradle-version 8.4
           chmod +x ./gradlew
           echo "Wrapper generated:"
           ls -la gradlew gradle/wrapper/gradle-wrapper.jar
